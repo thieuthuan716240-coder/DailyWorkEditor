@@ -86,6 +86,24 @@ internal static class EditorChecks
             Check(Directory.GetFiles(root, "*.tmp").Length == 0, "no temporary note left");
             using (var form = new EditorForm(store))
             {
+                File.WriteAllText(note, "## 网站\n1. [工作台](https://example.org/tools)\n2. [记录](https://example.org/report)\n");
+                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                var tabs = (System.Windows.Forms.TabControl)typeof(EditorForm).GetField("tabs", flags).GetValue(form);
+                // An offscreen form does not select a tab until a handle exists.
+                tabs.SelectedIndex = 0;
+                typeof(EditorForm).GetMethod("ReloadEntries", flags).Invoke(form, null);
+                var search = form.Controls.Find("entrySearch", true).FirstOrDefault() as System.Windows.Forms.TextBox;
+                Check(search != null, "search available on the editor");
+                var grid = (System.Windows.Forms.DataGridView)form.Controls.Find("WebsiteGrid", true).Single();
+                search.Text = " 工作 ";
+                Check(grid.Rows.Count == 1 && (string)grid.Rows[0].Cells[0].Value == "工作台", "search trimmed Chinese label");
+                search.Text = "REPORT";
+                Check(grid.Rows.Count == 1 && (string)grid.Rows[0].Cells[0].Value == "记录", "match URL case-insensitively");
+                typeof(EditorForm).GetMethod("RemoveEntry", flags).Invoke(form, null);
+                Check(grid.Rows.Count == 0, "deleting a search result updates the filtered list");
+                typeof(EditorForm).GetMethod("SaveEntries", flags).Invoke(form, null);
+                search.Clear();
+                Check(grid.Rows.Count == 1 && store.Load().Single().Label == "工作台", "saving a filtered edit preserves hidden links");
                 var entryDialog = typeof(EditorForm).GetNestedType("EntryDialog", System.Reflection.BindingFlags.NonPublic);
                 using (var dialog = (System.Windows.Forms.Form)Activator.CreateInstance(entryDialog, store, EntryKind.Website, null))
                 {
@@ -100,7 +118,9 @@ internal static class EditorChecks
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine("FAILED at check " + (count + 1) + " (" + ex.GetType().Name + ")");
+            Exception reason = ex.GetBaseException();
+            Console.Error.WriteLine("FAILED at check " + (count + 1) + " (" + reason.GetType().Name + ")");
+            Console.Error.WriteLine(reason.StackTrace);
             return 1;
         }
         finally

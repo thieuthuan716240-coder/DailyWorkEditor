@@ -21,6 +21,7 @@ namespace DailyWorkEditor
         private readonly Button remove = MakeButton("删除");
         private readonly Button reload = MakeButton("重新读取", 96);
         private readonly Button save = MakeButton("保存到笔记", 112, true);
+        private readonly TextBox search = new TextBox { Name = "entrySearch", AccessibleName = "按名称或地址搜索", Width = 210 };
         private readonly Label status = MakeLabel("正在读取笔记…", SecondaryText);
         private List<DailyWorkEntry> entries = new List<DailyWorkEntry>();
         private bool loaded;
@@ -63,8 +64,28 @@ namespace DailyWorkEditor
             header.Controls.Add(notePath, 0, 1);
             layout.Controls.Add(header, 0, 0);
 
-            var commands = MakeButtonRow(FlowDirection.LeftToRight, 2);
-            commands.Controls.AddRange(new Control[] { add, edit, remove });
+            var commands = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
+            commands.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            commands.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            var actions = MakeButtonRow(FlowDirection.LeftToRight, 2);
+            actions.Controls.AddRange(new Control[] { add, edit, remove });
+            commands.Controls.Add(actions, 0, 0);
+            var filter = MakeButtonRow(FlowDirection.LeftToRight, 2);
+            filter.AutoSize = true;
+            var caption = MakeLabel("搜索  Ctrl+F", SecondaryText);
+            caption.AutoSize = true;
+            caption.Margin = new Padding(0, 0, 8, 0);
+            var clear = MakeButton("清除", 56);
+            clear.Margin = new Padding(6, 0, 0, 0);
+            clear.Click += delegate { search.Clear(); search.Focus(); };
+            search.TextChanged += delegate
+            {
+                if (!loaded) return;
+                foreach (EntryKind kind in grids.Keys) RefreshRows(kind, null);
+                UpdateState();
+            };
+            filter.Controls.AddRange(new Control[] { caption, search, clear });
+            commands.Controls.Add(filter, 1, 0);
             layout.Controls.Add(commands, 0, 1);
 
             tabs.Dock = DockStyle.Fill;
@@ -97,6 +118,17 @@ namespace DailyWorkEditor
 
         protected override bool ProcessCmdKey(ref Message message, Keys keyData)
         {
+            if (keyData == (Keys.Control | Keys.F))
+            {
+                search.Focus();
+                search.SelectAll();
+                return true;
+            }
+            if (keyData == Keys.Escape && search.TextLength > 0)
+            {
+                search.Clear();
+                return true;
+            }
             if (keyData == (Keys.Control | Keys.S))
             {
                 SaveEntries();
@@ -136,6 +168,7 @@ namespace DailyWorkEditor
             var page = new TabPage(KindName(kind)) { Tag = kind, Padding = new Padding(5), BackColor = Color.White };
             var grid = new DataGridView
             {
+                Name = kind + "Grid",
                 AccessibleName = KindName(kind) + "列表",
                 Dock = DockStyle.Fill,
                 BackgroundColor = Color.White,
@@ -271,6 +304,7 @@ namespace DailyWorkEditor
                 }
             }
             dirty = true;
+            if (!Matches(entry)) search.Clear();
             RefreshRows(kind, entry);
             UpdateState();
         }
@@ -283,11 +317,19 @@ namespace DailyWorkEditor
 
             int position = grids[selected.Kind].SelectedRows[0].Index;
             entries.Remove(selected);
-            List<DailyWorkEntry> remaining = entries.Where(item => item.Kind == selected.Kind).ToList();
+            List<DailyWorkEntry> remaining = entries.Where(item => item.Kind == selected.Kind && Matches(item)).ToList();
             DailyWorkEntry next = remaining.Count == 0 ? null : remaining[Math.Min(position, remaining.Count - 1)];
             dirty = true;
             RefreshRows(selected.Kind, next);
             UpdateState();
+        }
+
+        // Keep all entries in memory so filtering cannot remove hidden links when saving.
+        private bool Matches(DailyWorkEntry item)
+        {
+            string term = search.Text.Trim();
+            return term.Length == 0 || item.DisplayLabel.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0
+                || item.Target.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private void RefreshRows(EntryKind kind, DailyWorkEntry selected)
@@ -295,7 +337,7 @@ namespace DailyWorkEditor
             DataGridView grid = grids[kind];
             grid.Rows.Clear();
             DataGridViewRow selectedRow = null;
-            foreach (DailyWorkEntry entry in entries.Where(item => item.Kind == kind))
+            foreach (DailyWorkEntry entry in entries.Where(item => item.Kind == kind && Matches(item)))
             {
                 int index = kind == EntryKind.Website
                     ? grid.Rows.Add(entry.DisplayLabel, entry.Target, WindowsLinks.BrowserName(entry.Browser))
@@ -305,6 +347,7 @@ namespace DailyWorkEditor
                 if (entry == selected)
                     selectedRow = row;
             }
+            grid.Parent.Text = KindName(kind) + "  " + grid.Rows.Count;
             if (selectedRow == null && grid.Rows.Count > 0)
                 selectedRow = grid.Rows[0];
             grid.ClearSelection();
@@ -322,7 +365,10 @@ namespace DailyWorkEditor
             edit.Enabled = hasSelection;
             remove.Enabled = hasSelection;
             save.Enabled = loaded && dirty;
-            status.Text = !loaded ? "尚未读取笔记" : entries.Count + " 项" + (dirty ? " · 有未保存的修改" : "");
+            string total = entries.Count + " 项";
+            if (!String.IsNullOrWhiteSpace(search.Text))
+                total = "匹配 " + grids.Values.Sum(view => view.Rows.Count) + " / " + total;
+            status.Text = !loaded ? "尚未读取笔记" : total + (dirty ? " · 有未保存的修改" : "");
         }
 
         private void ShowError(string action, Exception error)
