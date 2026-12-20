@@ -1,0 +1,16 @@
+# Only track reviewed source, documentation, tests and examples.
+*
+!/.gitignore
+!/Build.ps1
+!/Program.cs
+!/DailyWorkDocument.cs
+!/DailyWorkStore.cs
+!/EditorForm.cs
+!/README.md
+!/LICENSE
+!/examples/
+!/examples/demo.md
+!/examples/editor.png
+!/tests/
+!/tests/Run.ps1
+!/tests/Checks.cs
