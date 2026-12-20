@@ -1,0 +1,35 @@
+name: 试用反馈
+title: "[试用反馈] "
+description: 说说你实际试了什么，哪一步顺利或遇到了困难。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **标题和回答都会公开。** 请勿附个人信息、账号、本机路径、真实笔记、日志或截图。
+  - type: input
+    id: task
+    attributes:
+      label: 你实际尝试了什么？
+      placeholder: 例如，给示例笔记里的“文档目录”改名并保存
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: 完成了吗？
+      options:
+        - 已完成
+        - 完成了一部分
+        - 没有完成
+        - 不确定是否成功
+    validations:
+      required: true
+  - type: input
+    id: experience
+    attributes:
+      label: 哪一步卡住了，或哪一点好用？（选填）
+      description: 可以用当时的原话写一句。
+  - type: input
+    id: version
+    attributes:
+      label: 编辑器版本或源码提交号（选填）

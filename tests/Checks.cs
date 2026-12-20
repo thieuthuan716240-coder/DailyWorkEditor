@@ -113,6 +113,29 @@ internal static class EditorChecks
                         "new website form defaults to system browser");
                 }
             }
+            Check(typeof(EditorForm).Assembly.GetManifestResourceNames().Contains("DailyWorkEditor.demo.md"),
+                "demo is embedded even when only the executable is present");
+            var practice = DailyWorkStore.OpenPractice(root);
+            var examples = practice.Load();
+            Check(examples.Count > 0 && examples.All(x => x.Target.StartsWith("https://example.org/")),
+                "first run creates a working example without real addresses");
+            examples[0].Label = "My edited example";
+            practice.Save(examples);
+            Check(DailyWorkStore.OpenPractice(root).Load()[0].Label == "My edited example",
+                "returning to practice keeps earlier edits");
+            var blank = DailyWorkStore.CreateBlank(Path.Combine(root, "blank.md"));
+            Check(blank.Load().Count == 0 && File.ReadAllText(blank.NotePath).Contains("## 软件"), "create an empty structured note");
+            bool protectedNote = false;
+            try { DailyWorkStore.CreateBlank(practice.NotePath); } catch (IOException) { protectedNote = true; }
+            Check(protectedNote && practice.Load()[0].Label == "My edited example", "new note refuses to replace a file");
+            using (var editor = new EditorForm(practice))
+            {
+                var feedback = editor.Controls.Find("feedback", true).SingleOrDefault() as System.Windows.Forms.LinkLabel;
+                Check(feedback != null, "editor exposes a feedback link");
+                Check((string)feedback.Links[0].LinkData ==
+                    "https://github.com/thieuthuan716240-coder/DailyWorkEditor/issues/new?template=feedback.yml",
+                    "feedback target is fixed, with no note or machine data");
+            }
             Console.WriteLine("Checks passed: " + count);
             return 0;
         }

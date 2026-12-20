@@ -11,7 +11,7 @@ $files = 'Program.cs', 'EditorForm.cs', 'DailyWorkDocument.cs', 'DailyWorkStore.
     ForEach-Object { Join-Path $root $_ }
 $options = @('/nologo', '/target:exe', '/main:EditorChecks', '/warnaserror+', '/codepage:65001',
     "/out:$exe", '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
-    '/reference:Microsoft.CSharp.dll')
+    '/reference:Microsoft.CSharp.dll', "/resource:$root\examples\demo.md,DailyWorkEditor.demo.md")
 & $compiler @options @files
 if ($LASTEXITCODE) { throw 'Check compilation failed' }
 & $exe

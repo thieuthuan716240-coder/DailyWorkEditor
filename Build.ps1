@@ -18,7 +18,7 @@ $sources = 'Program.cs', 'EditorForm.cs', 'DailyWorkDocument.cs', 'DailyWorkStor
 $compilerOptions = @(
     '/nologo', '/target:winexe', '/platform:anycpu', '/codepage:65001', '/optimize+', '/warn:4',
     "/out:$output", '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
-    '/reference:Microsoft.CSharp.dll'
+    '/reference:Microsoft.CSharp.dll', "/resource:$PSScriptRoot\examples\demo.md,DailyWorkEditor.demo.md"
 )
 & $compiler @compilerOptions @sources
 if ($LASTEXITCODE -ne 0) { throw 'Daily Work editor compilation failed.' }

@@ -77,6 +77,29 @@ namespace DailyWorkEditor
 
         public string NotePath { get; private set; }
 
+        internal static DailyWorkStore OpenPractice(string directory)
+        {
+            var store = new DailyWorkStore(Path.Combine(directory, "practice.md"));
+            if (File.Exists(store.NotePath)) return store;
+            Directory.CreateDirectory(directory);
+            using (var sample = typeof(DailyWorkStore).Assembly.GetManifestResourceStream("DailyWorkEditor.demo.md"))
+            {
+                if (sample == null) throw new InvalidOperationException("安装包缺少示例笔记。");
+                using (var destination = new FileStream(store.NotePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    sample.CopyTo(destination);
+            }
+            return store;
+        }
+
+        internal static DailyWorkStore CreateBlank(string path)
+        {
+            var store = new DailyWorkStore(path);
+            using (var stream = new FileStream(store.NotePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var writer = new StreamWriter(stream, Utf8))
+                writer.Write("# 工作导航\r\n\r\n## 网站\r\n\r\n## 文档\r\n\r\n## 软件\r\n");
+            return store;
+        }
+
         public List<DailyWorkEntry> Load()
         {
             EnsureLocal(NotePath);

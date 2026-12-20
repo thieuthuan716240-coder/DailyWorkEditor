@@ -1,0 +1,47 @@
+name: 报告问题
+title: "[问题] "
+description: 用最少的操作说明如何重现问题，以及实际结果和预期的差别。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **标题和回答都会公开。** 请勿附个人信息、账号、本机路径、真实笔记、快捷方式、日志或截图。示例网址请用 `example.org`。
+  - type: input
+    id: version
+    attributes:
+      label: Windows 版本和编辑器版本
+      description: 源码构建可填提交号。不清楚的部分可写“未知”。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 怎样重现问题？
+      description: 如果能用 examples/demo.md 的副本重现，从打开副本开始写即可。
+      placeholder: |
+        1. 打开示例副本，选中“文档目录”。
+        2. 按 F2，改名后点“确定”。
+        3. 按 Ctrl+S，再次打开副本。
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: 最小虚构笔记（选填）
+      description: 如需特定格式才能重现，请只写相关的几行 Markdown。
+      render: markdown
+      placeholder: |
+        ## 网站
+        - [示例](https://example.org/)
+  - type: input
+    id: actual
+    attributes:
+      label: 实际发生了什么？
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: 你原本期望看到什么？
+    validations:
+      required: true

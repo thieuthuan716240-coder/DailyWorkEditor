@@ -33,9 +33,9 @@ namespace DailyWorkEditor
             Text = Program.TitleFor(store.NotePath);
             StartPosition = FormStartPosition.CenterScreen;
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1000, 565);
-            MinimumSize = new Size(790, 440);
             Font = new Font("Microsoft YaHei UI", 10F);
+            ClientSize = new Size(950, 485);
+            MinimumSize = new Size(790, 440);
             ForeColor = TextColor;
             BackColor = Surface;
 
@@ -53,12 +53,29 @@ namespace DailyWorkEditor
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
             Controls.Add(layout);
 
-            var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = Padding.Empty };
+            var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Margin = Padding.Empty };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             header.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
             header.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
             var heading = MakeLabel("Daily Work 编辑器", TextColor);
             heading.Font = new Font(Font.FontFamily, 19F, FontStyle.Bold);
             header.Controls.Add(heading, 0, 0);
+            var feedback = new LinkLabel { Name = "feedback", Text = "分享试用反馈 ↗", AutoSize = true,
+                LinkColor = Accent, Anchor = AnchorStyles.Right, LinkBehavior = LinkBehavior.HoverUnderline };
+            const string feedbackUrl = "https://github.com/thieuthuan716240-coder/DailyWorkEditor/issues/new?template=feedback.yml";
+            feedback.Links.Add(0, feedback.Text.Length, feedbackUrl);
+            feedback.LinkClicked += delegate
+            {
+                if (MessageBox.Show(this, "将在浏览器中打开 GitHub。提交的内容会公开，请勿附真实笔记、路径或账号信息。\n\n继续打开反馈表？",
+                    "试用反馈", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(feedbackUrl) { UseShellExecute = true }); }
+                catch (Exception error) { ShowError("未能打开反馈表。", error); }
+            };
+            header.Controls.Add(feedback, 1, 0);
+            var version = MakeLabel(Program.Version, SecondaryText);
+            version.TextAlign = ContentAlignment.MiddleRight;
+            header.Controls.Add(version, 1, 1);
             var notePath = MakeLabel(System.IO.Path.GetFileName(store.NotePath), SecondaryText);
             notePath.AutoEllipsis = true;
             header.Controls.Add(notePath, 0, 1);
@@ -365,6 +382,8 @@ namespace DailyWorkEditor
             edit.Enabled = hasSelection;
             remove.Enabled = hasSelection;
             save.Enabled = loaded && dirty;
+            save.BackColor = save.Enabled ? Accent : Color.FromArgb(232, 237, 244);
+            save.FlatAppearance.BorderColor = save.Enabled ? Accent : Color.FromArgb(209, 218, 230);
             string total = entries.Count + " 项";
             if (!String.IsNullOrWhiteSpace(search.Text))
                 total = "匹配 " + grids.Values.Sum(view => view.Rows.Count) + " / " + total;
