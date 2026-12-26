@@ -13,12 +13,14 @@ if (!(Test-Path -LiteralPath $compiler -PathType Leaf)) {
 
 [void][IO.Directory]::CreateDirectory($OutputDirectory)
 $output = Join-Path $OutputDirectory 'DailyWorkEditor.exe'
-$sources = 'Program.cs', 'EditorForm.cs', 'DailyWorkDocument.cs', 'DailyWorkStore.cs' |
+$sources = 'Program.cs', 'EditorForm.cs', 'DailyWorkDocument.cs', 'DailyWorkStore.cs',
+    'Ui.cs', 'BackupHistory.cs', 'DuplicateLinks.cs', 'LinkChecker.cs', 'EditorTools.cs' |
     ForEach-Object { Join-Path $PSScriptRoot $_ }
 $compilerOptions = @(
     '/nologo', '/target:winexe', '/platform:anycpu', '/codepage:65001', '/optimize+', '/warn:4',
     "/out:$output", '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
-    '/reference:Microsoft.CSharp.dll', "/resource:$PSScriptRoot\examples\demo.md,DailyWorkEditor.demo.md"
+    '/reference:Microsoft.CSharp.dll', "/resource:$PSScriptRoot\examples\demo.md,DailyWorkEditor.demo.md",
+    "/resource:$PSScriptRoot\examples\demo.en.md,DailyWorkEditor.demo.en.md"
 )
 & $compiler @compilerOptions @sources
 if ($LASTEXITCODE -ne 0) { throw 'Daily Work editor compilation failed.' }

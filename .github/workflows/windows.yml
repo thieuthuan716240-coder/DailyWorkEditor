@@ -32,6 +32,11 @@ jobs:
           if ((Get-FileHash -LiteralPath $zip).Hash -ne $expected) { throw 'ZIP checksum mismatch' }
           Expand-Archive -LiteralPath $zip -DestinationPath '.\build\portable'
           $files = Get-ChildItem -LiteralPath '.\build\portable' -File -Force -Recurse
-          if ($files.Count -ne 5 -or !(Test-Path -LiteralPath '.\build\portable\DailyWorkEditor.exe')) {
+          $expectedFiles = @('DailyWorkEditor.exe', 'LICENSE', 'README.md', 'README.en.md',
+              'examples/demo.md', 'examples/demo.en.md', 'examples/editor.png', 'examples/editor.en.png')
+          if ($files.Count -ne $expectedFiles.Count) { throw 'Unexpected file count' }
+          foreach ($file in $expectedFiles) {
+            if (!(Test-Path -LiteralPath (Join-Path '.\build\portable' $file) -PathType Leaf)) {
               throw 'Unexpected package contents'
+            }
           }

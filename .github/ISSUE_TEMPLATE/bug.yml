@@ -1,15 +1,16 @@
-name: 报告问题
+name: 报告问题（中文）
 title: "[问题] "
-description: 用最少的操作说明如何重现问题，以及实际结果和预期的差别。
+description: 用虚构示例说明如何复现问题、实际结果和预期结果。
 body:
   - type: markdown
     attributes:
       value: |
-        **标题和回答都会公开。** 请勿附个人信息、账号、本机路径、真实笔记、快捷方式、日志或截图。示例网址请用 `example.org`。
+        **标题和回答都会公开。** 请勿附真实笔记、备份、路径、账号、快捷方式、日志或截图。
+        用示例笔记的副本复现即可，网址请用 `example.org`。
   - type: input
     id: version
     attributes:
-      label: Windows 版本和编辑器版本
+      label: Windows 版本、编辑器版本和界面语言
       description: 源码构建可填提交号。不清楚的部分可写“未知”。
     validations:
       required: true
@@ -17,9 +18,8 @@ body:
     id: steps
     attributes:
       label: 怎样重现问题？
-      description: 如果能用 examples/demo.md 的副本重现，从打开副本开始写即可。
       placeholder: |
-        1. 打开示例副本，选中“文档目录”。
+        1. 打开 examples/demo.md 的副本，选中“文档目录”。
         2. 按 F2，改名后点“确定”。
         3. 按 Ctrl+S，再次打开副本。
     validations:
@@ -28,7 +28,7 @@ body:
     id: sample
     attributes:
       label: 最小虚构笔记（选填）
-      description: 如需特定格式才能重现，请只写相关的几行 Markdown。
+      description: 仅在需要特定格式时提供几行虚构的 Markdown。
       render: markdown
       placeholder: |
         ## 网站
@@ -42,6 +42,6 @@ body:
   - type: input
     id: expected
     attributes:
-      label: 你原本期望看到什么？
+      label: 你期望看到什么？
     validations:
       required: true

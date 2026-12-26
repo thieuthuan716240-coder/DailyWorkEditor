@@ -11,6 +11,7 @@ namespace DailyWorkEditor
         public EntryKind Kind { get; set; }
         public string Label { get; set; }
         public string Destination { get; set; }
+        internal int? SourceIndex { get; set; }
     }
 
     internal sealed class DailyWorkDocument
@@ -38,7 +39,7 @@ namespace DailyWorkEditor
             {
                 return originalLinks.Select(link => new RawLink
                 {
-                    Kind = link.Kind, Label = link.Label, Destination = link.Destination
+                    Kind = link.Kind, Label = link.Label, Destination = link.Destination, SourceIndex = link.SourceIndex
                 }).ToList().AsReadOnly();
             }
         }
@@ -98,8 +99,8 @@ namespace DailyWorkEditor
                     if (heading.Groups[1].Length == 2 && TryGetKind(name, out kind))
                     {
                         if (document.sections.Any(existing => existing.Kind == kind))
-                            throw new FormatException("笔记中有重复的“" + HeadingName(kind) + "”标题，请合并后重新读取。");
-                        section = new Section(kind, i);
+                            throw new FormatException(Ui.T("请合并重复的同类分区，再重新读取笔记。", "Merge duplicate sections of the same type before reloading."));
+                        section = new Section(kind, i, name[0] < 128);
                         document.sections.Add(section);
                     }
                     continue;
@@ -113,16 +114,17 @@ namespace DailyWorkEditor
                 else if (!BalancedDestination(destination)) continue;
                 var link = new RawLink
                 {
+                    SourceIndex = i,
                     Kind = section.Kind,
                     Label = Unescape(match.Groups["label"].Value),
                     Destination = Unescape(destination)
                 };
-                section.Rows.Add(new Row(i, match.Groups["marker"].Value, link));
+                section.Rows.Add(new Row(i, link));
                 document.originalLinks.Add(link);
             }
 
             if (inFrontMatter || inComment || fence != null)
-                throw new FormatException("笔记有未关闭的属性区、注释或代码块，请修正后重新读取。");
+                throw new FormatException(Ui.T("笔记有未关闭的属性区、注释或代码块，请修正后重新读取。", "Close the front matter, comment or code block before reloading."));
             return document;
         }
 
@@ -146,23 +148,24 @@ namespace DailyWorkEditor
             foreach (var section in sections)
             {
                 var entries = desired[section.Kind].ToList();
-                for (int i = 0; i < section.Rows.Count; i++)
+                // Edits retain their source row, even when the same link occurs
+                // twice on opposite sides of a paragraph. New links append.
+                var existing = entries.Where(entry => entry.SourceIndex.HasValue)
+                    .ToDictionary(entry => entry.SourceIndex.Value);
+                foreach (var row in section.Rows)
                 {
-                    var row = section.Rows[i];
-                    if (i >= entries.Count)
+                    RawLink link;
+                    if (!existing.TryGetValue(row.Index, out link))
                     {
                         replacements.Add(row.Index, null);
                         continue;
                     }
-
-                    var link = entries[i];
-                    if (!SameLink(row.Link, link) || (char.IsDigit(row.Marker[0]) &&
-                        row.Marker.Substring(0, row.Marker.Length - 1) != number.ToString()))
+                    if (!SameLink(row.Link, link))
                         replacements.Add(row.Index, new SourceLine(FormatLink(link, number), lines[row.Index].Ending));
                     number++;
                 }
 
-                if (entries.Count <= section.Rows.Count) continue;
+                if (entries.Count == existing.Count) continue;
                 int insertAt = section.Heading + 1;
                 var added = new List<SourceLine>();
                 if (section.Rows.Count > 0)
@@ -174,7 +177,8 @@ namespace DailyWorkEditor
                     while (insertAt < lines.Count && string.IsNullOrWhiteSpace(lines[insertAt].Text)) insertAt++;
                     if (insertAt == section.Heading + 1) added.Add(NewLine(string.Empty));
                 }
-                foreach (var link in entries.Skip(section.Rows.Count)) added.Add(NewLine(FormatLink(link, number++)));
+                foreach (var link in entries.Where(entry => !entry.SourceIndex.HasValue))
+                    added.Add(NewLine(FormatLink(link, number++)));
                 if (insertAt < lines.Count && !string.IsNullOrWhiteSpace(lines[insertAt].Text)) added.Add(NewLine(string.Empty));
                 insertions.Add(insertAt, added);
             }
@@ -213,23 +217,29 @@ namespace DailyWorkEditor
 
         private static bool TryGetKind(string name, out EntryKind kind)
         {
-            switch (name)
+            switch (name.ToLowerInvariant())
             {
+                case "websites":
                 case "网站": kind = EntryKind.Website; return true;
+                case "documents":
+                case "files":
                 case "文件":
                 case "文档": kind = EntryKind.File; return true;
+                case "programs":
                 case "软件": kind = EntryKind.Program; return true;
                 default: kind = default(EntryKind); return false;
             }
         }
 
-        private static string HeadingName(EntryKind kind)
+        private string HeadingName(EntryKind kind)
         {
+            // Follow the note's language even if the interface was switched.
+            bool english = sections.Count == 0 ? Ui.English : sections[0].English;
             switch (kind)
             {
-                case EntryKind.Website: return "网站";
-                case EntryKind.File: return "文档";
-                case EntryKind.Program: return "软件";
+                case EntryKind.Website: return english ? "Websites" : "网站";
+                case EntryKind.File: return english ? "Documents" : "文档";
+                case EntryKind.Program: return english ? "Programs" : "软件";
                 default: throw new ArgumentOutOfRangeException("kind");
             }
         }
@@ -258,7 +268,7 @@ namespace DailyWorkEditor
         {
             if (string.IsNullOrWhiteSpace(link.Label) || link.Label.IndexOfAny(new[] { '\r', '\n' }) >= 0 ||
                 string.IsNullOrWhiteSpace(link.Destination) || link.Destination.IndexOfAny(new[] { '\r', '\n', '<', '>' }) >= 0)
-                throw new FormatException("链接名称或地址无法写入 Markdown。");
+                throw new FormatException(Ui.T("链接名称或地址无法写入 Markdown。", "The label or destination cannot be written as a Markdown link."));
 
             string destination = link.Destination.Replace("\\", "\\\\");
             if (destination.IndexOfAny(new[] { '(', ')', ' ', '\t' }) >= 0) destination = "<" + destination + ">";
@@ -270,7 +280,8 @@ namespace DailyWorkEditor
         {
             var firstList = first.ToList();
             var secondList = second.ToList();
-            return firstList.Count == secondList.Count && firstList.Zip(secondList, SameLink).All(equal => equal);
+            return firstList.Count == secondList.Count && firstList.Zip(secondList,
+                (a, b) => a.SourceIndex == b.SourceIndex && SameLink(a, b)).All(equal => equal);
         }
 
         private static bool SameLink(RawLink first, RawLink second)
@@ -301,8 +312,11 @@ namespace DailyWorkEditor
             public readonly int Heading;
             public readonly List<Row> Rows = new List<Row>();
 
-            public Section(EntryKind kind, int heading)
+            public readonly bool English;
+
+            public Section(EntryKind kind, int heading, bool english)
             {
+                English = english;
                 Kind = kind;
                 Heading = heading;
             }
@@ -311,13 +325,11 @@ namespace DailyWorkEditor
         private sealed class Row
         {
             public readonly int Index;
-            public readonly string Marker;
             public readonly RawLink Link;
 
-            public Row(int index, string marker, RawLink link)
+            public Row(int index, RawLink link)
             {
                 Index = index;
-                Marker = marker;
                 Link = link;
             }
         }

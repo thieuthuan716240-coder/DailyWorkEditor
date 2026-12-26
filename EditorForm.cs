@@ -16,26 +16,35 @@ namespace DailyWorkEditor
         private readonly DailyWorkStore store;
         private readonly TabControl tabs = new TabControl();
         private readonly Dictionary<EntryKind, DataGridView> grids = new Dictionary<EntryKind, DataGridView>();
-        private readonly Button add = MakeButton("新增");
-        private readonly Button edit = MakeButton("编辑");
-        private readonly Button remove = MakeButton("删除");
-        private readonly Button reload = MakeButton("重新读取", 96);
-        private readonly Button save = MakeButton("保存到笔记", 112, true);
-        private readonly TextBox search = new TextBox { Name = "entrySearch", AccessibleName = "按名称或地址搜索", Width = 210 };
-        private readonly Label status = MakeLabel("正在读取笔记…", SecondaryText);
+        private readonly Button add = MakeButton("");
+        private readonly Button edit = MakeButton("");
+        private readonly Button remove = MakeButton("", 90);
+        private readonly Button reload = MakeButton("", 96);
+        private readonly Button save = MakeButton("", 124, true);
+        private readonly Button checkLinks = MakeButton("", 115);
+        private readonly Button cleanDuplicates = MakeButton("", 170);
+        private readonly Button restoreBackup = MakeButton("", 146);
+        private readonly Button clear = MakeButton("", 70);
+        private readonly TextBox search = new TextBox { Name = "entrySearch", Width = 210 };
+        private readonly Label status = MakeLabel("", SecondaryText);
+        private readonly Label heading = MakeLabel("", TextColor);
+        private readonly Label caption = MakeLabel("", SecondaryText);
+        private readonly LinkLabel feedback = new LinkLabel { Name = "feedback", AutoSize = true,
+            LinkColor = Accent, Anchor = AnchorStyles.Right, LinkBehavior = LinkBehavior.HoverUnderline };
         private List<DailyWorkEntry> entries = new List<DailyWorkEntry>();
         private bool loaded;
         private bool dirty;
 
         public EditorForm(DailyWorkStore store)
         {
+            SuspendLayout();
             this.store = store;
-            Text = Program.TitleFor(store.NotePath);
             StartPosition = FormStartPosition.CenterScreen;
-            AutoScaleMode = AutoScaleMode.Font;
             Font = new Font("Microsoft YaHei UI", 10F);
-            ClientSize = new Size(950, 485);
-            MinimumSize = new Size(790, 440);
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            ClientSize = new Size(950, 530);
+            MinimumSize = new Size(800, 445);
             ForeColor = TextColor;
             BackColor = Surface;
 
@@ -44,41 +53,45 @@ namespace DailyWorkEditor
                 Dock = DockStyle.Fill,
                 Padding = new Padding(22, 15, 22, 14),
                 ColumnCount = 1,
-                RowCount = 4
+                RowCount = 5
             };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 37));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
             Controls.Add(layout);
 
-            var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Margin = Padding.Empty };
+            var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Margin = Padding.Empty };
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            header.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            header.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             header.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
-            var heading = MakeLabel("Daily Work 编辑器", TextColor);
             heading.Font = new Font(Font.FontFamily, 19F, FontStyle.Bold);
             header.Controls.Add(heading, 0, 0);
-            var feedback = new LinkLabel { Name = "feedback", Text = "分享试用反馈 ↗", AutoSize = true,
-                LinkColor = Accent, Anchor = AnchorStyles.Right, LinkBehavior = LinkBehavior.HoverUnderline };
-            const string feedbackUrl = "https://github.com/thieuthuan716240-coder/DailyWorkEditor/issues/new?template=feedback.yml";
-            feedback.Links.Add(0, feedback.Text.Length, feedbackUrl);
+            feedback.Margin = new Padding(0, 0, 18, 0);
             feedback.LinkClicked += delegate
             {
-                if (MessageBox.Show(this, "将在浏览器中打开 GitHub。提交的内容会公开，请勿附真实笔记、路径或账号信息。\n\n继续打开反馈表？",
-                    "试用反馈", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(feedbackUrl) { UseShellExecute = true }); }
-                catch (Exception error) { ShowError("未能打开反馈表。", error); }
+                if (MessageBox.Show(this, Ui.T("将在浏览器中打开 GitHub。提交的内容会公开，请勿附真实笔记、路径或账号信息。\n\n继续打开反馈表？",
+                    "GitHub will open in your browser. Feedback is public. Leave out real notes, file paths and account details.\n\nOpen the feedback form?"),
+                    Ui.T("试用反馈", "Feedback"), MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(FeedbackUrl) { UseShellExecute = true }); }
+                catch (Exception error) { ShowError(Ui.T("未能打开反馈表。", "Could not open the feedback form."), error); }
             };
             header.Controls.Add(feedback, 1, 0);
+            var language = Program.LanguageButton(ApplyLanguage);
+            language.Anchor = AnchorStyles.Right;
+            header.Controls.Add(language, 2, 0);
             var version = MakeLabel(Program.Version, SecondaryText);
             version.TextAlign = ContentAlignment.MiddleRight;
-            header.Controls.Add(version, 1, 1);
+            header.Controls.Add(version, 2, 1);
             var notePath = MakeLabel(System.IO.Path.GetFileName(store.NotePath), SecondaryText);
             notePath.AutoEllipsis = true;
+            notePath.UseMnemonic = false;
             header.Controls.Add(notePath, 0, 1);
+            header.SetColumnSpan(notePath, 2);
             layout.Controls.Add(header, 0, 0);
 
             var commands = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
@@ -89,10 +102,8 @@ namespace DailyWorkEditor
             commands.Controls.Add(actions, 0, 0);
             var filter = MakeButtonRow(FlowDirection.LeftToRight, 2);
             filter.AutoSize = true;
-            var caption = MakeLabel("搜索  Ctrl+F", SecondaryText);
             caption.AutoSize = true;
             caption.Margin = new Padding(0, 0, 8, 0);
-            var clear = MakeButton("清除", 56);
             clear.Margin = new Padding(6, 0, 0, 0);
             clear.Click += delegate { search.Clear(); search.Focus(); };
             search.TextChanged += delegate
@@ -113,24 +124,95 @@ namespace DailyWorkEditor
             tabs.SelectedIndexChanged += delegate { UpdateState(); };
             layout.Controls.Add(tabs, 0, 2);
 
+            status.AutoEllipsis = true;
+            layout.Controls.Add(status, 0, 3);
             var footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 226));
-            status.AccessibleName = "笔记状态";
-            status.AutoEllipsis = true;
-            footer.Controls.Add(status, 0, 0);
-            var fileCommands = MakeButtonRow(FlowDirection.RightToLeft, 13);
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            var tools = MakeButtonRow(FlowDirection.LeftToRight, 2);
+            checkLinks.Name = "checkLinks";
+            cleanDuplicates.Name = "cleanDuplicates";
+            restoreBackup.Name = "restoreBackup";
+            tools.Controls.AddRange(new Control[] { checkLinks, cleanDuplicates, restoreBackup });
+            footer.Controls.Add(tools, 0, 0);
+            var fileCommands = MakeButtonRow(FlowDirection.RightToLeft, 2);
+            fileCommands.AutoSize = true;
+            save.Margin = Padding.Empty;
             fileCommands.Controls.AddRange(new Control[] { save, reload });
             footer.Controls.Add(fileCommands, 1, 0);
-            layout.Controls.Add(footer, 0, 3);
+            layout.Controls.Add(footer, 0, 4);
 
             add.Click += delegate { EditEntry(null); };
             edit.Click += delegate { if (SelectedEntry != null) EditEntry(SelectedEntry); };
             remove.Click += delegate { RemoveEntry(); };
             reload.Click += delegate { ReloadEntries(); };
             save.Click += delegate { SaveEntries(); };
-            UpdateState();
+            checkLinks.Click += delegate { EditorTools.CheckLinks(this, entries); };
+            cleanDuplicates.Click += delegate
+            {
+                if (!EditorTools.CleanDuplicates(this, entries)) return;
+                dirty = true;
+                foreach (EntryKind kind in grids.Keys) RefreshRows(kind, null);
+                UpdateState();
+            };
+            restoreBackup.Click += delegate
+            {
+                if (!EditorTools.Restore(this, store, dirty)) return;
+                dirty = false;
+                loaded = false;
+                entries.Clear();
+                foreach (EntryKind kind in grids.Keys) RefreshRows(kind, null);
+                ReloadEntries();
+            };
+            ApplyLanguage();
             Shown += delegate { ReloadEntries(); };
+            ResumeLayout(true);
+        }
+
+        private static string FeedbackUrl
+        {
+            get
+            {
+                return "https://github.com/thieuthuan716240-coder/DailyWorkEditor/issues/new?template="
+                    + Ui.T("feedback.yml", "feedback-en.yml");
+            }
+        }
+
+        private void ApplyLanguage()
+        {
+            Text = Program.TitleFor(store.NotePath);
+            heading.Text = Program.WindowTitle;
+            feedback.Links.Clear();
+            feedback.Text = Ui.T("分享试用反馈 ↗", "Share feedback ↗");
+            feedback.Links.Add(0, feedback.Text.Length, FeedbackUrl);
+            add.Text = Ui.T("新增", "Add");
+            edit.Text = Ui.T("编辑", "Edit");
+            remove.Text = Ui.T("删除", "Remove");
+            caption.Text = Ui.T("搜索  Ctrl+F", "Search  Ctrl+F");
+            search.AccessibleName = Ui.T("按名称或地址搜索", "Search by name, URL or path");
+            clear.Text = Ui.T("清除", "Clear");
+            status.AccessibleName = Ui.T("笔记状态", "Note status");
+            checkLinks.Text = Ui.T("检查链接", "Check links");
+            cleanDuplicates.Text = Ui.T("清理重复项", "Clean up duplicates");
+            restoreBackup.Text = Ui.T("恢复备份", "Restore backup");
+            reload.Text = Ui.T("重新读取", "Reload");
+            save.Text = Ui.T("保存到笔记", "Save to note");
+
+            // Retain the active tab, rows, filter and selection while switching languages.
+            foreach (var pair in grids)
+            {
+                EntryKind kind = pair.Key;
+                DataGridView grid = pair.Value;
+                grid.Parent.Text = KindName(kind) + (loaded ? "  " + grid.Rows.Count : "");
+                grid.AccessibleName = KindName(kind) + Ui.T("列表", " list");
+                grid.Columns[0].HeaderText = Ui.T("名称", "Name");
+                grid.Columns[1].HeaderText = TargetCaption(kind);
+                if (kind != EntryKind.Website) continue;
+                grid.Columns[2].HeaderText = Ui.T("浏览器", "Browser");
+                foreach (DataGridViewRow row in grid.Rows)
+                    row.Cells[2].Value = WindowsLinks.BrowserName(((DailyWorkEntry)row.Tag).Browser);
+            }
+            UpdateState();
         }
 
         protected override bool ProcessCmdKey(ref Message message, Keys keyData)
@@ -158,7 +240,7 @@ namespace DailyWorkEditor
         {
             if (dirty)
             {
-                DialogResult answer = MessageBox.Show(this, "退出前保存对笔记的修改吗？", Text,
+                DialogResult answer = MessageBox.Show(this, Ui.T("退出前保存对笔记的修改吗？", "Save your changes before closing?"), Text,
                     MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1);
                 if (answer == DialogResult.Cancel || (answer == DialogResult.Yes && !SaveEntries()))
                     e.Cancel = true;
@@ -186,7 +268,6 @@ namespace DailyWorkEditor
             var grid = new DataGridView
             {
                 Name = kind + "Grid",
-                AccessibleName = KindName(kind) + "列表",
                 Dock = DockStyle.Fill,
                 BackgroundColor = Color.White,
                 BorderStyle = BorderStyle.None,
@@ -204,7 +285,7 @@ namespace DailyWorkEditor
                 ReadOnly = true,
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect
             };
-            grid.RowTemplate.Height = 37;
+            grid.RowTemplate.Height = Math.Max(37, Font.Height * 2);
             grid.DefaultCellStyle = new DataGridViewCellStyle
             {
                 Padding = new Padding(8, 2, 6, 2),
@@ -221,13 +302,13 @@ namespace DailyWorkEditor
                 SelectionForeColor = TextColor,
                 SelectionBackColor = Color.FromArgb(234, 240, 248)
             };
-            grid.Columns.Add(MakeColumn("名称", 29, 160));
-            grid.Columns.Add(MakeColumn(kind == EntryKind.Website ? "网址" : "绝对路径", 71, 280));
+            grid.Columns.Add(MakeColumn(29, 160));
+            grid.Columns.Add(MakeColumn(71, 280));
             if (kind == EntryKind.Website)
             {
-                var browser = MakeColumn("浏览器", 1, 148);
+                var browser = MakeColumn(1, 156);
                 browser.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
-                browser.Width = 148;
+                browser.Width = Math.Max(156, Font.Height * 8);
                 grid.Columns.Add(browser);
             }
             grid.SelectionChanged += delegate { UpdateState(); };
@@ -255,7 +336,8 @@ namespace DailyWorkEditor
 
         private void ReloadEntries()
         {
-            if (dirty && MessageBox.Show(this, "放弃未保存的修改并重新读取笔记？", Text,
+            if (dirty && MessageBox.Show(this, Ui.T("放弃未保存的修改并重新读取笔记？",
+                "Discard unsaved changes and reload the note?"), Text,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 return;
 
@@ -269,7 +351,11 @@ namespace DailyWorkEditor
             }
             catch (Exception error)
             {
-                ShowError("读取笔记失败。", error);
+                loaded = false;
+                dirty = false;
+                entries.Clear();
+                foreach (EntryKind kind in grids.Keys) RefreshRows(kind, null);
+                ShowError(Ui.T("读取笔记失败。", "Could not load the note."), error);
             }
             UpdateState();
         }
@@ -284,12 +370,12 @@ namespace DailyWorkEditor
                 store.Save(entries);
                 dirty = false;
                 UpdateState();
-                status.Text = "已保存到笔记 · " + entries.Count + " 项";
+                status.Text = Ui.T("已保存到笔记", "Saved to note") + " · " + EntryCount();
                 return true;
             }
             catch (Exception error)
             {
-                ShowError("保存笔记失败。", error);
+                ShowError(Ui.T("保存笔记失败。", "Could not save the note."), error);
                 return false;
             }
         }
@@ -375,19 +461,26 @@ namespace DailyWorkEditor
             }
         }
 
+        private string EntryCount()
+        {
+            return entries.Count + Ui.T(" 项", entries.Count == 1 ? " item" : " items");
+        }
+
         private void UpdateState()
         {
             bool hasSelection = loaded && tabs.SelectedTab != null && SelectedEntry != null;
             add.Enabled = loaded;
             edit.Enabled = hasSelection;
             remove.Enabled = hasSelection;
+            checkLinks.Enabled = cleanDuplicates.Enabled = loaded;
             save.Enabled = loaded && dirty;
             save.BackColor = save.Enabled ? Accent : Color.FromArgb(232, 237, 244);
             save.FlatAppearance.BorderColor = save.Enabled ? Accent : Color.FromArgb(209, 218, 230);
-            string total = entries.Count + " 项";
+            string total = EntryCount();
             if (!String.IsNullOrWhiteSpace(search.Text))
-                total = "匹配 " + grids.Values.Sum(view => view.Rows.Count) + " / " + total;
-            status.Text = !loaded ? "尚未读取笔记" : total + (dirty ? " · 有未保存的修改" : "");
+                total = Ui.T("匹配 ", "Showing ") + grids.Values.Sum(view => view.Rows.Count) + Ui.T(" / ", " of ") + total;
+            status.Text = !loaded ? Ui.T("尚未读取笔记", "No note loaded")
+                : total + (dirty ? Ui.T(" · 有未保存的修改", " · Unsaved changes") : "");
         }
 
         private void ShowError(string action, Exception error)
@@ -400,17 +493,21 @@ namespace DailyWorkEditor
         {
             switch (kind)
             {
-                case EntryKind.Website: return "网站";
-                case EntryKind.File: return "文件";
-                default: return "软件";
+                case EntryKind.Website: return Ui.T("网站", "Websites");
+                case EntryKind.File: return Ui.T("文件", "Files");
+                default: return Ui.T("软件", "Apps");
             }
         }
 
-        private static DataGridViewTextBoxColumn MakeColumn(string header, float weight, int minimumWidth)
+        private static string TargetCaption(EntryKind kind)
+        {
+            return kind == EntryKind.Website ? Ui.T("网址", "URL") : Ui.T("绝对路径", "Absolute path");
+        }
+
+        private static DataGridViewTextBoxColumn MakeColumn(float weight, int minimumWidth)
         {
             return new DataGridViewTextBoxColumn
             {
-                HeaderText = header,
                 AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
                 FillWeight = weight,
                 MinimumWidth = minimumWidth,
@@ -470,11 +567,14 @@ namespace DailyWorkEditor
 
             public EntryDialog(DailyWorkStore store, EntryKind kind, DailyWorkEntry entry)
             {
+                SuspendLayout();
                 this.store = store;
                 this.kind = kind;
-                Text = (entry == null ? "新增" : "编辑") + KindName(kind);
-                AutoScaleMode = AutoScaleMode.Font;
+                string item = kind == EntryKind.Website ? "website" : kind == EntryKind.File ? "file" : "app";
+                Text = Ui.T((entry == null ? "新增" : "编辑") + KindName(kind), (entry == null ? "Add " : "Edit ") + item);
                 Font = new Font("Microsoft YaHei UI", 10F);
+                AutoScaleDimensions = new SizeF(96F, 96F);
+                AutoScaleMode = AutoScaleMode.Dpi;
                 BackColor = Surface;
                 ForeColor = TextColor;
                 ClientSize = new Size(640, kind == EntryKind.Website ? 214 : 174);
@@ -491,9 +591,9 @@ namespace DailyWorkEditor
                     ColumnCount = 3,
                     RowCount = kind == EntryKind.Website ? 4 : 3
                 };
-                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 111));
+                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 139));
                 layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, kind == EntryKind.Website ? 0 : 88));
+                layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, kind == EntryKind.Website ? 0 : 98));
                 for (int row = 0; row < layout.RowCount - 1; row++)
                     layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 41));
                 layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -501,9 +601,9 @@ namespace DailyWorkEditor
 
                 name.Text = entry == null ? "" : entry.Label;
                 target.Text = entry == null ? "" : entry.Target;
-                AddField(layout, 0, "名称（选填）", name);
+                AddField(layout, 0, Ui.T("名称（选填）", "Name (optional)"), name);
                 layout.SetColumnSpan(name, 2);
-                AddField(layout, 1, kind == EntryKind.Website ? "网址" : "绝对路径", target);
+                AddField(layout, 1, TargetCaption(kind), target);
 
                 if (kind == EntryKind.Website)
                 {
@@ -515,11 +615,11 @@ namespace DailyWorkEditor
                     };
                     browser.Items.AddRange(new object[] { BrowserKind.Default, BrowserKind.Edge, BrowserKind.Chrome, BrowserKind.Lenovo });
                     browser.SelectedItem = entry == null ? BrowserKind.Default : entry.Browser;
-                    AddField(layout, 2, "浏览器", browser);
+                    AddField(layout, 2, Ui.T("浏览器", "Browser"), browser);
                 }
                 else
                 {
-                    var browse = MakeButton("浏览…");
+                    var browse = MakeButton(Ui.T("浏览…", "Browse…"), 92);
                     browse.Anchor = AnchorStyles.Right;
                     browse.Margin = Padding.Empty;
                     browse.Click += delegate { Browse(); };
@@ -527,9 +627,9 @@ namespace DailyWorkEditor
                 }
 
                 var buttons = MakeButtonRow(FlowDirection.RightToLeft, 9);
-                var confirm = MakeButton(entry == null ? "添加" : "确定", 80, true);
+                var confirm = MakeButton(entry == null ? Ui.T("添加", "Add") : Ui.T("确定", "OK"), 80, true);
                 confirm.Click += delegate { ValidateAndClose(); };
-                var cancel = MakeButton("取消", 80);
+                var cancel = MakeButton(Ui.T("取消", "Cancel"), 80);
                 cancel.DialogResult = DialogResult.Cancel;
                 buttons.Controls.AddRange(new Control[] { confirm, cancel });
                 layout.Controls.Add(buttons, 0, layout.RowCount - 1);
@@ -542,6 +642,7 @@ namespace DailyWorkEditor
                     if (entry != null)
                         target.SelectionStart = target.TextLength;
                 };
+                ResumeLayout(true);
             }
 
             private static void AddField(TableLayoutPanel layout, int row, string caption, Control field)
@@ -557,8 +658,9 @@ namespace DailyWorkEditor
             {
                 using (var dialog = new OpenFileDialog
                 {
-                    Title = kind == EntryKind.Program ? "选择软件的 EXE 文件" : "选择文件",
-                    Filter = kind == EntryKind.Program ? "应用程序 (*.exe)|*.exe" : "所有文件 (*.*)|*.*",
+                    Title = kind == EntryKind.Program ? Ui.T("选择软件的 EXE 文件", "Choose an app (.exe)") : Ui.T("选择文件", "Choose a file"),
+                    Filter = kind == EntryKind.Program ? Ui.T("应用程序", "Applications") + " (*.exe)|*.exe"
+                        : Ui.T("所有文件", "All files") + " (*.*)|*.*",
                     CheckFileExists = true,
                     RestoreDirectory = true
                 })
@@ -572,7 +674,8 @@ namespace DailyWorkEditor
             {
                 if (kind == EntryKind.Website && browser.SelectedItem == null)
                 {
-                    MessageBox.Show(this, "请选择用于打开这个网址的浏览器。", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, Ui.T("请选择用于打开这个网址的浏览器。", "Choose a browser for this website."),
+                        Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     browser.Focus();
                     return;
                 }

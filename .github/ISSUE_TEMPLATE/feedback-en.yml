@@ -1,0 +1,40 @@
+name: Trial feedback (English)
+title: "[Feedback] "
+description: Describe what you tried and how it went.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **The title and answers are public.** Leave out real notes, URLs, account details, paths, shortcuts, logs and screenshots.
+        Use `example.org` for sample URLs. For a software bug, choose the bug report form.
+  - type: input
+    id: task
+    attributes:
+      label: What did you try?
+      placeholder: Rename Documentation in the sample note and restore a backup
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Did you finish?
+      options:
+        - Completed
+        - Partly completed
+        - Could not finish
+        - Unsure
+    validations:
+      required: true
+  - type: input
+    id: experience
+    attributes:
+      label: Which step went well or got in your way? (optional)
+  - type: input
+    id: use_case
+    attributes:
+      label: What everyday task would you use this for? (optional)
+      description: A general description is enough, such as checking project links each week.
+  - type: input
+    id: version
+    attributes:
+      label: Editor version or source commit (optional)

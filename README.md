@@ -1,42 +1,25 @@
 # Daily Work 编辑器
 
-把常用网站、文档和程序放在一份 Markdown 笔记里。用 Windows 窗口整理链接，在原来的笔记应用里继续写正文。
+简体中文 · [English](README.en.md)
 
-**Daily Work Editor** is a Windows Forms app for editing website, file and program links in Chinese Markdown notes. It works on local files, preserves surrounding prose and checks for external edits before saving. The interface is in Simplified Chinese.
+把常用网站、文件和软件放进一份 Markdown 笔记。用 Windows 窗口整理链接、检查失效目标、清理重复项，在原来的笔记应用里继续写正文。
 
-[下载 Windows 便携包](https://github.com/thieuthuan716240-coder/DailyWorkEditor/releases/latest/download/DailyWorkEditor-windows.zip) · [版本与校验值](https://github.com/thieuthuan716240-coder/DailyWorkEditor/releases/latest) · [试用反馈](https://github.com/thieuthuan716240-coder/DailyWorkEditor/issues/new?template=feedback.yml) · [报告问题](https://github.com/thieuthuan716240-coder/DailyWorkEditor/issues/new?template=bug.yml) · [参与贡献](https://github.com/thieuthuan716240-coder/DailyWorkEditor/blob/main/CONTRIBUTING.md)
+[下载 Windows 便携包](https://github.com/thieuthuan716240-coder/DailyWorkEditor/releases/latest/download/DailyWorkEditor-windows.zip) · [版本与校验值](https://github.com/thieuthuan716240-coder/DailyWorkEditor/releases/latest) · [试用反馈](https://github.com/thieuthuan716240-coder/DailyWorkEditor/issues/new?template=feedback.yml) · [报告问题](https://github.com/thieuthuan716240-coder/DailyWorkEditor/issues/new?template=bug.yml)
 
-![使用示例笔记整理网站链接](examples/editor.png)
+![用中文界面整理示例笔记中的网站](examples/editor.png)
 
-## 用示例试一次
+## 安装与试用
 
-1. 在装有 .NET Framework 4.8 的 Windows 上解压便携包，双击 `DailyWorkEditor.exe`，选择 **试用示例笔记**。
-2. 按 Ctrl+F，输入 `docs`，双击“文档目录”，改成“常用手册”并确定。按 Ctrl+S 保存。
-3. 退出后重新打开示例，按 Esc 清除搜索。核对新名称是否保留、其他链接是否还在。
+1. 在装有 .NET Framework 4.8 的 Windows 上下载并解压便携包，双击 `DailyWorkEditor.exe`。程序未签名，Windows 可能提示未知发布者。可按下方方法先核对下载文件。
+2. 首次启动跟随系统界面语言，中文系统显示中文，其他系统显示英文。欢迎页和编辑器右上角可随时切换 **中文** 或 **English**。应用会记住选择，切换时保留当前修改和搜索词。
+3. 选择 **试用示例笔记**，按 Ctrl+F 搜索 `docs`，双击“文档目录”，改成“常用手册”。点 **确定**，按 Ctrl+S 保存，再按 Esc 清除搜索。
+4. 退出后重新打开示例，确认新名称和其他链接都在。点 **恢复备份**，按本地时间选中改名前的版本，点 **恢复所选版本…** 并确认，即可还原整份示例。
 
-遇到困难，或想说说实际用途？点击窗口右上角的 **分享试用反馈**，再确认是否打开 GitHub 表单。写下尝试的操作和完成情况即可。提交需要 GitHub 账号，内容公开。程序不会自动提交任何信息。
+中英文示例各自保存进度。要从头试一次，可复制[中文示例](examples/demo.md)或[英文示例](examples/demo.en.md)，再用 **打开已有笔记** 选择副本。
 
-便携包未签名，Windows 可能提示未知发布者。请从本仓库的 Releases 下载，在下载目录用下列命令计算 SHA-256，与同一版本的 `SHA256SUMS.txt` 比对。有疑问时可自行编译。
+## 整理自己的笔记
 
-```powershell
-Get-FileHash -LiteralPath .\DailyWorkEditor-windows.zip -Algorithm SHA256
-```
-
-## 从源码构建
-
-在项目根目录用 PowerShell 运行以下命令。构建脚本调用系统的 .NET Framework C# 编译器，无需下载 NuGet 包。
-
-```powershell
-.\Build.ps1
-.\tests\Run.ps1
-.\build\DailyWorkEditor.exe
-```
-
-运行 `.\Package.ps1` 可在 `build` 目录生成 Windows 便携包和校验文件。也可以给程序传入已有 UTF-8 笔记的路径，例如 `.\build\DailyWorkEditor.exe ".\我的笔记.md"`。
-
-## 支持的笔记格式
-
-受管理的链接独占一行，放在下列中文二级标题下。文件和软件可在窗口中浏览选择，程序会将本机路径写成文件链接。
+选择 **新建笔记** 可在新文件里创建三个分区。也可以先备份已有的本机 UTF-8 `.md` 文件，再在笔记里添加以下二级标题。每条链接单独占一行。
 
 ```markdown
 ## 网站
@@ -50,30 +33,53 @@ Get-FileHash -LiteralPath .\DailyWorkEditor-windows.zip -Algorithm SHA256
 
 | 操作 | 方法 |
 | --- | --- |
-| 从空白开始 | 启动时选择“新建笔记”，在未使用的文件名下创建三个分区 |
-| 搜索 | Ctrl+F 输入名称、网址或路径。各页签显示匹配数，Esc 清除筛选 |
-| 修改条目 | 双击或按 F2 |
-| 移除条目 | 按 Delete，只移除链接，目标文件不变 |
-| 保存 | Ctrl+S 或“保存到笔记” |
-| 处理外部修改 | 先记录自己的未保存修改，再点“重新读取”核对新内容 |
+| 添加条目 | 切到对应页签，点 **新增**。网站可选浏览器，文件和软件可浏览选择，软件限 `.exe` |
+| 搜索 | Ctrl+F 按名称、网址或路径筛选，页签显示匹配数，Esc 清除筛选 |
+| 修改或移除 | 双击或按 F2 修改。Delete 只移除链接，保留目标文件 |
+| 保存 | Ctrl+S 或 **保存到笔记** 会保存全部修改，包括被筛选隐藏的条目 |
+| 处理外部修改 | 先记下未保存的修改，再点 **重新读取**。保存和恢复时若发现外部改动，程序会停止写入 |
 
-- “文件”和“文档”属于同一类，保留其中一个标题。网站默认写入普通 HTTP 或 HTTPS 链接。
-- 检测到未闭合的围栏代码块、前置区、注释或重复分区时会拒绝读取。保存前会检查文件内容变化。保存会替换原文件，不自动保留历史版本，请先用备份试用。
-- 支持有序或无序单行列表。改动后的链接可重新编号。解析器只覆盖这种笔记结构，未实现完整的 Markdown 语法。不要在这些分区混用嵌套列表、多行链接或复杂内嵌 HTML。
+每类分区只能出现一次。网站也可用 `Websites`，文档可用 `文件`、`Documents` 或 `Files`，软件可用 `Programs`。切换界面语言会保留原有标题。
 
-## 本地数据
+支持单行有序或无序列表。修改后的链接可能重新编号。请避免嵌套列表、多行链接和复杂 HTML。重复分区、未闭合的代码围栏、前置区或注释会阻止读取。
 
-应用不发送遥测数据。反馈按钮只会在你确认后打开固定网页，不附带笔记、搜索词或系统信息。窗口标题只显示文件名，条目列表仍会显示网址和路径。请仅打开可信的本地笔记。网络共享路径、网络驱动器及部分同步目录不适用。
+## 检查链接与清理重复项
 
-- 首次试用会在本机创建 `%LOCALAPPDATA%\DailyWorkEditor\practice.md`。以后选择示例会继续编辑这个文件。若想恢复初始示例，先关闭程序，再把这份文件改名备份。
-- 默认浏览器模式直接保存网址。可选 Edge、Chrome 或联想浏览器模式会在笔记旁的 `.obsidian/daily-work-links` 下创建 Windows 快捷方式，包含网址和浏览器路径。移除链接不会自动删除快捷方式。
-- 选择文档或软件会在笔记中留下绝对路径，网址查询参数也可能带有私人信息。分享前检查笔记、快捷方式和截图，避免使用会自动公开笔记的目录。
-- 保存时会短暂写入同目录临时文件。外部同步软件可能观察到这些文件。频繁多人写入同一份笔记时，请先另存副本。
+这两个工具会列出整份笔记中符合条件的链接，包括未保存的修改和搜索时隐藏的条目。
 
-## 参与项目
+- **检查链接** 默认只检查本机文件和软件是否存在，不会打开文件或运行程序。检查结果仅供核对，不会自动删除条目。
+- 检查网站时，只勾选可信的公开网址，点 **检查勾选的网站…**。确认后，程序才会解析符合条件的域名并向网站发送 HTTP `HEAD` 请求。域名、路径和 IP 地址可能被记录。程序会跳过带查询参数或片段的网址，不跟随重定向。路径本身也可能含私人信息。超时、跳转或拒绝请求时请手动确认。
+- **清理重复项** 按目标分组。网址的浏览器、路径、查询参数或片段有差异时会分别保留。文件和软件按各自类别的绝对路径比较，忽略大小写。对照原行号勾选要移除的条目，每组至少留一条。点 **移除所选项** 后检查结果，按 Ctrl+S 才会写入笔记。
 
-[贡献指南](https://github.com/thieuthuan716240-coder/DailyWorkEditor/blob/main/CONTRIBUTING.md)里有一个可以直接运行的解析器测试示例。也欢迎核对试用说明、补充虚构的 Markdown 边界用例，或根据实际体验提出改进。提交 PR 后可在 [Windows CI](https://github.com/thieuthuan716240-coder/DailyWorkEditor/actions/workflows/windows.yml) 查看构建、测试和打包结果。
+## 备份与恢复
 
-报告问题时请附 Windows 版本、最小虚构示例、操作步骤和预期结果。复现网址请用 `example.org`。不要附原始笔记、完整本机路径、快捷方式或带登录信息的截图。
+保存或恢复会改变笔记内容时，应用先把磁盘上的整份笔记备份为未加密的本地文件。每个笔记路径保留最近 10 份通过校验的备份。移动或重命名文件后，新路径会使用单独的历史记录。备份失败会中止写入。
 
-[MIT License](LICENSE)
+**恢复备份** 会替换整份笔记，包括正文。先另存需要保留的未保存修改，选好版本再确认。若文件仍能读取但 Markdown 格式有误，关闭报错后也可尝试恢复。备份不包含链接指向的文件、软件或快捷方式，请另行备份重要资料。
+
+## 本机数据与隐私
+
+- `%LOCALAPPDATA%\DailyWorkEditor\` 下的 `language.txt` 保存语言选择，`practice.md` 和 `practice-en.md` 保存示例，`Backups\` 保存完整笔记副本。移除便携程序后这些数据仍会保留。
+- 默认浏览器模式保存普通 HTTP 或 HTTPS 链接。选择 Edge、Chrome 或联想浏览器会在笔记旁的 `.obsidian/daily-work-links` 创建带有浏览器路径和网址的快捷方式。移除链接不会自动删除快捷方式。
+- 本机文件链接含绝对路径。请只打开可信笔记，避免网络驱动器、共享目录和符号链接。同步软件可能复制保存时产生的临时文件。分享前请检查笔记、备份、快捷方式和截图。
+- 应用不发送遥测。**分享试用反馈** 经确认后才会打开固定的 GitHub 表单，不会自动提交数据。提交需要 GitHub 账号，标题和回答公开可见。请使用虚构内容和 `example.org`。
+
+## 校验与构建
+
+可在下载目录中用 PowerShell 计算压缩包的 SHA-256，与同一版本的 `SHA256SUMS.txt` 比对。
+
+```powershell
+Get-FileHash -LiteralPath .\DailyWorkEditor-windows.zip -Algorithm SHA256
+```
+
+从源码构建时，在项目根目录运行以下命令。脚本调用系统的 .NET Framework C# 编译器，无需下载 NuGet 包。
+
+```powershell
+.\Build.ps1
+.\tests\Run.ps1
+.\build\DailyWorkEditor.exe
+```
+
+也可用 `.\build\DailyWorkEditor.exe ".\我的笔记.md"` 直接打开已有笔记。`.\Package.ps1` 在 `build` 中生成便携包和校验文件。
+
+[贡献指南](https://github.com/thieuthuan716240-coder/DailyWorkEditor/blob/main/CONTRIBUTING.md) · [Windows CI](https://github.com/thieuthuan716240-coder/DailyWorkEditor/actions/workflows/windows.yml) · [MIT 许可证](LICENSE)

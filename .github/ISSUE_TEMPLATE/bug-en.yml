@@ -1,0 +1,47 @@
+name: Report a bug (English)
+title: "[Bug] "
+description: Provide steps to reproduce the problem with a fictional example.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **The title and answers are public.** Leave out real notes, backups, paths, accounts, shortcuts, logs and screenshots.
+        Use a copy of the sample note and `example.org` for URLs.
+  - type: input
+    id: version
+    attributes:
+      label: Windows version, editor version and interface language
+      description: A source commit is fine for a local build. Enter “unknown” for any missing detail.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce the problem?
+      placeholder: |
+        1. Open a copy of examples/demo.en.md and select Documentation.
+        2. Press F2, change the name and click OK.
+        3. Press Ctrl+S and reopen the copy.
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal fictional note (optional)
+      description: Include a few lines of invented Markdown if the format matters.
+      render: markdown
+      placeholder: |
+        ## Websites
+        - [Example](https://example.org/)
+  - type: input
+    id: actual
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true

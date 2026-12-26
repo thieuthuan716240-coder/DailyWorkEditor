@@ -29,12 +29,15 @@ internal static class EditorChecks
         Directory.CreateDirectory(root);
         try
         {
+            Ui.UseSettingsFolder(root);
+            Ui.English = false;
+            string backups = Path.Combine(root, "backups");
             string note = Path.Combine(root, "example.md");
             const string intro = "---\r\ntitle: example\r\n---\r\n## 网站\r\n";
             const string tail = "\r\n~~~\r\n- [Code](test)\r\n~~~\r\n<!-- note -->\r\n## Notes\r\nKeep me";
             const string original = intro + "1. [A](https://example.org/)" + tail;
             File.WriteAllText(note, original, new UTF8Encoding(true));
-            var store = new DailyWorkStore(note);
+            var store = new DailyWorkStore(note, backups);
             var items = store.Load();
             Check(items.Count == 1 && items[0].Label == "A", "skip metadata, fences and prose");
             var before = File.ReadAllBytes(note);
@@ -61,7 +64,7 @@ internal static class EditorChecks
             Check(store.Load().Count == 0, "do not merge adjacent links");
             Check(Rejects(() => DailyWorkDocument.Parse("## 文件\n## 文档")), "reject duplicate sections");
             Check(Rejects(() => DailyWorkDocument.Parse("~~~\nunclosed")), "reject unclosed fences");
-            Check(Rejects(() => new DailyWorkStore(Path.Combine(root, "demo.txt"))), "restrict note file type");
+            Check(Rejects(() => new DailyWorkStore(Path.Combine(root, "demo.txt"), backups)), "restrict note file type");
             string foreignShortcut = Path.Combine(root, "other.lnk");
             File.WriteAllText(note, "## 网站\n- [X](" + new Uri(foreignShortcut).AbsoluteUri + ")");
             Check(Rejects(() => store.Load()), "reject a shortcut outside the managed folder before opening it");
@@ -101,6 +104,15 @@ internal static class EditorChecks
                 Check(grid.Rows.Count == 1 && (string)grid.Rows[0].Cells[0].Value == "记录", "match URL case-insensitively");
                 typeof(EditorForm).GetMethod("RemoveEntry", flags).Invoke(form, null);
                 Check(grid.Rows.Count == 0, "deleting a search result updates the filtered list");
+                var language = form.Controls.Find("language", true).Single();
+                var click = typeof(System.Windows.Forms.Button).GetMethod("OnClick", flags);
+                click.Invoke(language, new object[] { EventArgs.Empty });
+                Check(Ui.English && search.Text == "REPORT" && grid.Rows.Count == 0 &&
+                    grid.Columns[0].HeaderText == "Name", "switch language without losing a pending edit or filter");
+                Check(form.Controls.Find("checkLinks", true).Single().Text == "Check links" &&
+                    form.Controls.Find("cleanDuplicates", true).Single().Enabled &&
+                    form.Controls.Find("restoreBackup", true).Single().Enabled, "tools enabled on a loaded note");
+                click.Invoke(language, new object[] { EventArgs.Empty });
                 typeof(EditorForm).GetMethod("SaveEntries", flags).Invoke(form, null);
                 search.Clear();
                 Check(grid.Rows.Count == 1 && store.Load().Single().Label == "工作台", "saving a filtered edit preserves hidden links");
@@ -115,18 +127,18 @@ internal static class EditorChecks
             }
             Check(typeof(EditorForm).Assembly.GetManifestResourceNames().Contains("DailyWorkEditor.demo.md"),
                 "demo is embedded even when only the executable is present");
-            var practice = DailyWorkStore.OpenPractice(root);
+            var practice = DailyWorkStore.OpenPractice(root, backups);
             var examples = practice.Load();
             Check(examples.Count > 0 && examples.All(x => x.Target.StartsWith("https://example.org/")),
                 "first run creates a working example without real addresses");
             examples[0].Label = "My edited example";
             practice.Save(examples);
-            Check(DailyWorkStore.OpenPractice(root).Load()[0].Label == "My edited example",
+            Check(DailyWorkStore.OpenPractice(root, backups).Load()[0].Label == "My edited example",
                 "returning to practice keeps earlier edits");
-            var blank = DailyWorkStore.CreateBlank(Path.Combine(root, "blank.md"));
+            var blank = DailyWorkStore.CreateBlank(Path.Combine(root, "blank.md"), backups);
             Check(blank.Load().Count == 0 && File.ReadAllText(blank.NotePath).Contains("## 软件"), "create an empty structured note");
             bool protectedNote = false;
-            try { DailyWorkStore.CreateBlank(practice.NotePath); } catch (IOException) { protectedNote = true; }
+            try { DailyWorkStore.CreateBlank(practice.NotePath, backups); } catch (IOException) { protectedNote = true; }
             Check(protectedNote && practice.Load()[0].Label == "My edited example", "new note refuses to replace a file");
             using (var editor = new EditorForm(practice))
             {
@@ -136,6 +148,47 @@ internal static class EditorChecks
                     "https://github.com/thieuthuan716240-coder/DailyWorkEditor/issues/new?template=feedback.yml",
                     "feedback target is fixed, with no note or machine data");
             }
+            Ui.English = true;
+            var english = DailyWorkStore.OpenPractice(root, backups);
+            var links = english.Load();
+            Check(english.NotePath != practice.NotePath && links.Count > 0 && links.All(x => x.Target.StartsWith("https://example.org/")),
+                "independent English practice note with sample links");
+            using (var editor = new EditorForm(english))
+            {
+                var feedback = (System.Windows.Forms.LinkLabel)editor.Controls.Find("feedback", true).Single();
+                Check((string)feedback.Links[0].LinkData ==
+                    "https://github.com/thieuthuan716240-coder/DailyWorkEditor/issues/new?template=feedback-en.yml",
+                    "English feedback sends no note details");
+            }
+            var example = DailyWorkStore.CreateBlank(Path.Combine(root, "english.md"), backups);
+            Check(example.Load().Count == 0 && File.ReadAllText(example.NotePath).Contains("## Programs"), "English blank note");
+            var pair = new[] {links[0], new DailyWorkEntry { Kind = EntryKind.Website, Target = links[0].Target, Label = "Copy" }};
+            using (var review = EditorTools.NewDuplicateReview(DuplicateLinks.Find(pair)))
+            {
+                Check(review.Grid.Rows.Count == 2 && !Convert.ToBoolean(review.Grid.Rows[0].Cells[0].Value),
+                    "preview keeps originals unchecked");
+                review.Grid.Rows[0].Cells[0].Value = true;
+                Check(review.Apply.Enabled, "one selected duplicate can be removed");
+                review.Grid.Rows[1].Cells[0].Value = true;
+                Check(!review.Apply.Enabled, "disable removal when all copies are selected");
+            }
+            using (var review = EditorTools.NewLinkReview(new[] { links[0], new DailyWorkEntry { Kind = EntryKind.File, Target = sampleFile } }))
+            {
+                Check(!Convert.ToBoolean(review.Grid.Rows[0].Cells[0].Value) && review.Grid.Rows[1].Cells[0].ReadOnly,
+                    "no website preselected and files are never selectable for online checks");
+                bool error = false;
+                review.Grid.DataError += delegate { error = true; };
+                Check(review.Grid.Rows[1].Cells[0].FormattedValue is string && !error,
+                    "local-only cell renders as text in the online checkbox column");
+                review.Grid.Rows[0].Cells[0].Value = true;
+                Check(review.Apply.Enabled && review.CheckedRows().Single().Tag == links[0], "only the selected website is checked");
+            }
+            using (var review = EditorTools.NewRestoreReview(practice.GetBackups()))
+                Check(review.Grid.Rows.Count == 1 && review.Grid.Rows[0].Tag is NoteBackup, "restore lists saved versions");
+            Ui.English = false;
+            EditorToolChecks.Run(root, Check);
+            BackupChecks.Run(root, Check);
+            System.Threading.Tasks.Task.Run(() => LinkChecks.Run(root, Check)).GetAwaiter().GetResult();
             Console.WriteLine("Checks passed: " + count);
             return 0;
         }
@@ -148,8 +201,7 @@ internal static class EditorChecks
         }
         finally
         {
-            foreach (string file in Directory.GetFiles(root)) File.Delete(file);
-            if (Directory.GetFileSystemEntries(root).Length == 0) Directory.Delete(root);
+            Directory.Delete(root, true);
         }
     }
 }

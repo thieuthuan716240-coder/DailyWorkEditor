@@ -1,16 +1,17 @@
-name: 试用反馈
+name: 试用反馈（中文）
 title: "[试用反馈] "
-description: 说说你实际试了什么，哪一步顺利或遇到了困难。
+description: 记录试过的操作、完成情况和遇到的困难。
 body:
   - type: markdown
     attributes:
       value: |
-        **标题和回答都会公开。** 请勿附个人信息、账号、本机路径、真实笔记、日志或截图。
+        **标题和回答都会公开。** 请用虚构内容，省略真实笔记、网址、账号、路径、快捷方式、日志和截图。
+        如果需要网址，请用 `example.org`。遇到程序错误可改用「报告问题」表单。
   - type: input
     id: task
     attributes:
-      label: 你实际尝试了什么？
-      placeholder: 例如，给示例笔记里的“文档目录”改名并保存
+      label: 你试了什么操作？
+      placeholder: 例如，给示例里的“文档目录”改名，再恢复备份
     validations:
       required: true
   - type: dropdown
@@ -27,8 +28,12 @@ body:
   - type: input
     id: experience
     attributes:
-      label: 哪一步卡住了，或哪一点好用？（选填）
-      description: 可以用当时的原话写一句。
+      label: 哪一步顺利或卡住了？（选填）
+  - type: input
+    id: use_case
+    attributes:
+      label: 你希望用它完成什么日常任务？（选填）
+      description: 只写任务类型即可，例如每周检查项目资料中的失效链接。
   - type: input
     id: version
     attributes:
